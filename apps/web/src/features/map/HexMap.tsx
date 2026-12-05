@@ -60,20 +60,25 @@ export function HexMap({
     if (!containerRef.current || mapRef.current) return;
 
     const noBasemap = import.meta.env.VITE_BASEMAP === 'none';
-    const styleUrl = import.meta.env.VITE_BASEMAP_STYLE_URL || 'https://tiles.openfreemap.org/styles/dark';
+    const styleUrl = import.meta.env.VITE_BASEMAP_STYLE_URL || 'https://tiles.openfreemap.org/styles/liberty';
 
     const map = new maplibregl.Map({
       container: containerRef.current,
       style: noBasemap
         ? { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#14102B' } }] }
         : styleUrl,
-      center: hexes[0]?.centroid ?? [-122.4194, 37.7749],
+      center: hexes[0]?.centroid ?? [73.1203, 18.9863],
       zoom: 15,
       minZoom: 13,
       maxZoom: 18,
       pitchWithRotate: false,
       dragRotate: false,
-      pixelRatio: 0.5,
+    });
+
+    map.on('styleimagemissing', (e) => {
+      if (!map.hasImage(e.id)) {
+        map.addImage(e.id, { width: 1, height: 1, data: new Uint8Array([0, 0, 0, 0]) });
+      }
     });
 
     map.on('load', () => {
@@ -202,5 +207,5 @@ export function HexMap({
     }
   }, [hexes, selectedH3, onSelectHex]);
 
-  return <div ref={containerRef} className="w-full h-full min-h-[360px]" />;
+  return <div ref={containerRef} className="absolute inset-0 w-full h-full" />;
 }

@@ -76,15 +76,19 @@ authRouter.post('/logout', (_req, res) => {
   res.json({ ok: true });
 });
 
-authRouter.get('/me', requireAuth, async (req, res) => {
+authRouter.get('/me', async (req, res) => {
+  if (!req.player) {
+    res.json({ player: null, agents: [], courier: null });
+    return;
+  }
   const pool = getPool();
   const agents = await pool.query(
     'SELECT id, label, ens_name, archetype, state FROM agents WHERE owner_player_id = $1 ORDER BY created_at DESC',
-    [req.player!.id],
+    [req.player.id],
   );
   const courier = await pool.query(
     'SELECT display_name, hedera_account_id, rep, completed, rejected FROM couriers WHERE player_id = $1',
-    [req.player!.id],
+    [req.player.id],
   );
   res.json({
     player: req.player,

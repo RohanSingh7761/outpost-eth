@@ -33,38 +33,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col bg-ink text-frost max-w-[480px] mx-auto border-x border-grid md:max-w-none">
       {/* Top HUD */}
-      <header className="px-3 py-2 bg-dusk border-b-4 border-grid flex items-center justify-between gap-2 sticky top-0 z-30">
-        <div className="flex items-center gap-2">
+      <header className="px-2 py-2 bg-dusk border-b-4 border-grid flex items-center justify-between gap-1 sticky top-0 z-30">
+        <div className="flex items-center gap-1.5 min-w-0">
           <PxIcon name="coin" scale={2} />
-          <Link to="/" className="font-display text-sm text-gold">
+          <Link to="/" className="font-display text-xs text-gold truncate">
             OUTPOST
           </Link>
-          <span className="text-xs font-ui text-haze hidden sm:inline">
-            {me ? `${me.player.evmAddress.slice(0, 6)}…` : 'Guest'}
-          </span>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 shrink-0">
           <div className="text-center">
-            <div className="font-display text-xs text-frost">Epoch {world?.epoch ?? 0}</div>
-            <div className="w-24 mt-1">
+            <div className="font-display text-[10px] text-frost">Epoch {world?.epoch ?? 0}</div>
+            <div className="w-16 mt-1">
               <PxBar value={progress} max={epochSec} color="var(--cyan)" />
             </div>
           </div>
-          <div className="font-log text-lg text-cyan w-10 text-right">{left}s</div>
+          <div className="font-log text-base text-cyan w-8 text-right">{left}s</div>
         </div>
 
-        <div className="flex items-center gap-1 text-xs font-ui">
-          <Link to="/courier" className="px-2 py-1 bg-dusk-2 border border-frost text-frost">
+        <div className="flex items-center gap-1 text-[11px] font-ui shrink-0">
+          <Link to="/courier" className="px-1.5 py-1 bg-dusk-2 border border-frost text-frost">
             Courier
           </Link>
-          <Link to="/watch" className="px-2 py-1 bg-dusk-2 border border-grid text-haze hidden md:inline">
-            Watch
-          </Link>
-          <Link to="/judge" className="px-2 py-1 bg-dusk-2 border border-grid text-haze">
+          <Link to="/judge" className="px-1.5 py-1 bg-dusk-2 border border-grid text-haze">
             Judge
           </Link>
-          <Link to="/admin" className="px-2 py-1 bg-dusk-2 border border-grid text-haze">
+          <Link to="/admin" className="px-1.5 py-1 bg-dusk-2 border border-grid text-haze">
             Admin
           </Link>
         </div>
