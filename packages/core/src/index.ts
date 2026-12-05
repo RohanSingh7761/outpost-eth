@@ -11,3 +11,6 @@ export * from './services/ens.js';
 export * from './services/world.js';
 export * from './services/agent.js';
 export * from './services/epoch.js';
+export * from './services/intel.js';
+export * from './services/market.js';
+export * from './services/missions.js';
