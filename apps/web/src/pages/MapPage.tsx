@@ -1,11 +1,13 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api';
 import { HexMap, type HexItem } from '../features/map/HexMap';
 import { PlaceholderSprite } from '../ui/PixelUI';
 
 export function MapPage() {
+  const qc = useQueryClient();
   const [selected, setSelected] = useState<HexItem | null>(null);
+  const [locating, setLocating] = useState(false);
 
   const { data: world } = useQuery({
     queryKey: ['world'],
@@ -17,10 +19,50 @@ export function MapPage() {
     queryFn: () => apiFetch<{ events: Array<{ id: number; type: string; ts: string; ens_name?: string; h3?: string }> }>('/api/events'),
   });
 
+  function centerOnMyGps() {
+    if (!navigator.geolocation) return;
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          await apiFetch('/api/world/center-on-me', {
+            method: 'POST',
+            body: JSON.stringify({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+          });
+          await qc.invalidateQueries({ queryKey: ['world'] });
+        } finally {
+          setLocating(false);
+        }
+      },
+      () => setLocating(false),
+      { enableHighAccuracy: true, timeout: 10000 },
+    );
+  }
+
+  // Auto-center once on startup if world is still at the default fallback coordinates
+  useEffect(() => {
+    if (!world?.hexes.length) return;
+    if (sessionStorage.getItem('outpost_gps_centered')) return;
+    const [lng, lat] = world.hexes[0].centroid;
+    const isDefaultSanFrancisco = Math.abs(lat - 37.7749) < 0.05 && Math.abs(lng - -122.4194) < 0.05;
+    const allUnclaimed = world.hexes.every((h) => h.status === 'UNCLAIMED');
+    if (isDefaultSanFrancisco && allUnclaimed) {
+      sessionStorage.setItem('outpost_gps_centered', '1');
+      centerOnMyGps();
+    }
+  }, [world]);
+
   return (
     <div className="flex-1 flex flex-col relative">
       <div className="flex-1 min-h-[420px] relative">
         <HexMap hexes={world?.hexes ?? []} selectedH3={selected?.h3 ?? null} onSelectHex={setSelected} />
+        <button
+          onClick={centerOnMyGps}
+          disabled={locating}
+          className="px-btn !min-h-[36px] !py-1.5 !px-3 text-xs absolute top-3 right-3 z-20"
+        >
+          {locating ? 'Locating...' : 'Use My GPS'}
+        </button>
       </div>
 
       {selected && (
