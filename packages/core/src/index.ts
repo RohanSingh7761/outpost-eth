@@ -8,3 +8,6 @@ export * from './services/ledger.js';
 export * from './services/outbox.js';
 export * from './services/x402.js';
 export * from './services/ens.js';
+export * from './services/world.js';
+export * from './services/agent.js';
+export * from './services/epoch.js';
