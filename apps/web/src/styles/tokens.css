@@ -1,0 +1,40 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --px: 4px;
+  --ink: #14102B;
+  --dusk: #231C47;
+  --dusk-2: #352C63;
+  --grid: #4B4180;
+  --haze: #9D97C8;
+  --frost: #DDE8F0;
+  --white: #FFFFFF;
+  --cyan: #3CC8E8;
+  --flare: #FF4F5E;
+  --gold: #F5C542;
+  --moss: #52D273;
+  --rogue: #C94BFF;
+  --sun: #FFF3A8;
+  --ember: #FF9A3C;
+  --water: #2F5D8C;
+  --shadow: #0A0818;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html {
+  image-rendering: pixelated;
+  background: var(--ink);
+  color: var(--frost);
+}
+
+img, canvas {
+  image-rendering: pixelated;
+}
+
+* {
+  border-radius: 0 !important;
+  box-sizing: border-box;
+}

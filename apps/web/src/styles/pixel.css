@@ -1,0 +1,102 @@
+.px-box {
+  --outline: var(--frost);
+  position: relative;
+  margin: var(--px);
+  background: var(--dusk);
+  box-shadow:
+    0 calc(var(--px) * -1) 0 0 var(--outline),
+    0 var(--px) 0 0 var(--outline),
+    calc(var(--px) * -1) 0 0 0 var(--outline),
+    var(--px) 0 0 0 var(--outline),
+    inset var(--px) var(--px) 0 0 var(--dusk-2),
+    inset calc(var(--px) * -1) calc(var(--px) * -1) 0 0 var(--ink),
+    0 calc(var(--px) * 3) 0 0 var(--shadow);
+}
+
+.px-btn {
+  position: relative;
+  margin: var(--px);
+  min-height: 48px;
+  min-width: 48px;
+  padding: 12px 16px;
+  font: 16px/1 'Pixelify Sans', monospace;
+  color: var(--ink);
+  background: var(--gold);
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  border: none;
+  box-shadow:
+    0 calc(var(--px) * -1) 0 0 var(--frost),
+    0 var(--px) 0 0 var(--frost),
+    calc(var(--px) * -1) 0 0 0 var(--frost),
+    var(--px) 0 0 0 var(--frost),
+    0 calc(var(--px) * 3) 0 0 var(--shadow);
+}
+
+.px-btn:active {
+  transform: translateY(var(--px));
+  box-shadow:
+    0 calc(var(--px) * -1) 0 0 var(--frost),
+    0 var(--px) 0 0 var(--frost),
+    calc(var(--px) * -1) 0 0 0 var(--frost),
+    var(--px) 0 0 0 var(--frost);
+}
+
+.px-btn:focus-visible {
+  outline: var(--px) solid var(--white);
+  outline-offset: var(--px);
+}
+
+.px-btn[disabled] {
+  background: var(--grid);
+  color: var(--haze);
+  cursor: not-allowed;
+}
+
+.dither {
+  background-image: conic-gradient(var(--c, var(--grid)) 25%, transparent 0 50%, var(--c, var(--grid)) 0 75%, transparent 0);
+  background-size: calc(var(--px) * 2) calc(var(--px) * 2);
+}
+
+.px-bar {
+  height: 16px;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 2px;
+  background: var(--ink);
+  padding: 2px;
+}
+
+.px-bar > i {
+  display: block;
+  background: var(--grid);
+}
+
+.px-bar > i.on {
+  background: var(--bar-color, var(--moss));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flicker, .blink {
+    animation: none !important;
+  }
+}
+
+@keyframes flicker {
+  0%, 49% { outline-color: var(--ember); }
+  50%, 100% { outline-color: var(--flare); }
+}
+
+.flicker {
+  animation: flicker 0.5s steps(1) infinite;
+}
+
+@keyframes blink {
+  0%, 66% { opacity: 1; }
+  67%, 100% { opacity: 0; }
+}
+
+.blink {
+  animation: blink 1s steps(1) infinite;
+}
