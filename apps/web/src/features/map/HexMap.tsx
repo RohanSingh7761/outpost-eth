@@ -60,13 +60,35 @@ export function HexMap({
     if (!containerRef.current || mapRef.current) return;
 
     const noBasemap = import.meta.env.VITE_BASEMAP === 'none';
-    const styleUrl = import.meta.env.VITE_BASEMAP_STYLE_URL || 'https://tiles.openfreemap.org/styles/liberty';
+    const rasterStyle: maplibregl.StyleSpecification = noBasemap
+      ? { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#14102B' } }] }
+      : {
+          version: 8,
+          sources: {
+            osm: {
+              type: 'raster',
+              tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+              tileSize: 256,
+              attribution: '© OpenStreetMap contributors',
+            },
+          },
+          layers: [
+            {
+              id: 'osm-tiles',
+              type: 'raster',
+              source: 'osm',
+              paint: {
+                'raster-brightness-max': 0.78,
+                'raster-saturation': -0.35,
+                'raster-contrast': 0.15,
+              },
+            },
+          ],
+        };
 
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: noBasemap
-        ? { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#14102B' } }] }
-        : styleUrl,
+      style: rasterStyle,
       center: hexes[0]?.centroid ?? [73.1203, 18.9863],
       zoom: 15,
       minZoom: 13,
@@ -75,11 +97,8 @@ export function HexMap({
       dragRotate: false,
     });
 
-    map.on('styleimagemissing', (e) => {
-      if (!map.hasImage(e.id)) {
-        map.addImage(e.id, { width: 1, height: 1, data: new Uint8Array([0, 0, 0, 0]) });
-      }
-    });
+    const ro = new ResizeObserver(() => map.resize());
+    ro.observe(containerRef.current);
 
     map.on('load', () => {
       map.addImage('dither-fog', makeDitherImageData('#4B4180', 110));
@@ -120,6 +139,7 @@ export function HexMap({
 
     mapRef.current = map;
     return () => {
+      ro.disconnect();
       map.remove();
       mapRef.current = null;
     };
@@ -207,5 +227,5 @@ export function HexMap({
     }
   }, [hexes, selectedH3, onSelectHex]);
 
-  return <div ref={containerRef} className="absolute inset-0 w-full h-full" />;
+  return <div ref={containerRef} className="w-full h-[440px] md:h-full md:min-h-[480px]" />;
 }

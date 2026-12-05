@@ -31,7 +31,8 @@ async function callGemini<T>(opts: LLMGenerateOpts<T>, apiKey: string, model: st
       contents: [{ role: 'user', parts: [{ text: opts.user }] }],
       generationConfig: {
         temperature: opts.temperature,
-        maxOutputTokens: opts.maxTokens,
+        maxOutputTokens: Math.max(2048, opts.maxTokens * 2),
+        thinkingConfig: { thinkingBudget: 0 },
         responseMimeType: 'application/json',
         responseJsonSchema: jsonSchema,
       },
