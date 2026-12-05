@@ -1,0 +1,22 @@
+{
+  "name": "outpost",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "db:migrate": "pnpm --filter @outpost/core db:migrate",
+    "seed:world": "pnpm --filter @outpost/core seed:world",
+    "seed:agents": "pnpm --filter @outpost/core seed:agents",
+    "bootstrap:chain": "pnpm --filter @outpost/core bootstrap:chain",
+    "smoke:hedera": "pnpm --filter @outpost/core smoke:hedera",
+    "smoke:x402": "pnpm --filter @outpost/core smoke:x402",
+    "smoke:ens": "pnpm --filter @outpost/core smoke:ens",
+    "sim": "pnpm --filter @outpost/sim sim"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
