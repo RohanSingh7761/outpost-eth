@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
-import { PxBar } from '../../ui/PixelUI';
+import { PxBar, PxIcon } from '../../ui/PixelUI';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const loc = useLocation();
@@ -35,6 +35,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Top HUD */}
       <header className="px-3 py-2 bg-dusk border-b-4 border-grid flex items-center justify-between gap-2 sticky top-0 z-30">
         <div className="flex items-center gap-2">
+          <PxIcon name="coin" scale={2} />
           <Link to="/" className="font-display text-sm text-gold">
             OUTPOST
           </Link>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, HASHSCAN_TX } from '../lib/api';
-import { PlaceholderSprite, PxBar, PxDialogue, StatePill } from '../ui/PixelUI';
+import { PlaceholderSprite, PxBar, PxDialogue, PxIcon, StatePill } from '../ui/PixelUI';
 
 export function AgentDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -123,8 +123,8 @@ export function AgentDetailPage() {
                   </div>
                 ))}
                 {(t.results?.blocked ?? []).map((bl, i) => (
-                  <div key={i} className="font-log text-lg text-ember">
-                    🛡 Blocked {bl.tool}: {bl.reasons.join(', ')}
+                  <div key={i} className="font-log text-lg text-ember flex items-center gap-1.5">
+                    <PxIcon name="shield" scale={2} /> Blocked {bl.tool}: {bl.reasons.join(', ')}
                   </div>
                 ))}
                 {t.results?.executed.length === 0 && t.results?.blocked.length === 0 && (

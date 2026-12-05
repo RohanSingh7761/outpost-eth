@@ -1,15 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ACCENT, drawSpriteCanvas, ICONS, spriteRows, type ArchetypeSprite, type IconName } from '@outpost/sprites';
 
-const ARCH_COLORS: Record<string, string> = {
-  SCOUT: '#3CC8E8',
-  COMMANDER: '#FF4F5E',
-  MERCHANT: '#F5C542',
-  GUARDIAN: '#52D273',
-  ROGUE: '#C94BFF',
-};
-
-/** Placeholder geometric sprite until final pixel-art sprite assets are generated. */
-export function PlaceholderSprite({
+export function PxSprite({
   archetype,
   size = 48,
   dormant = false,
@@ -18,22 +10,39 @@ export function PlaceholderSprite({
   size?: number;
   dormant?: boolean;
 }) {
-  const color = ARCH_COLORS[archetype] ?? '#DDE8F0';
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const scale = Math.max(1, Math.round(size / 16));
+  const key = (archetype in ACCENT ? archetype : 'SCOUT') as ArchetypeSprite;
+
+  useEffect(() => {
+    if (!canvasRef.current) return;
+    drawSpriteCanvas(canvasRef.current, spriteRows(key), ACCENT[key], scale, dormant);
+  }, [key, scale, dormant]);
+
   return (
-    <div
-      aria-label={`${archetype} sprite`}
-      style={{
-        width: size,
-        height: size,
-        backgroundColor: color,
-        filter: dormant ? 'grayscale(1) brightness(0.7)' : undefined,
-        boxShadow: 'inset 4px 4px 0 0 rgba(255,255,255,0.25), inset -4px -4px 0 0 rgba(10,8,24,0.45)',
-      }}
-      className="shrink-0 flex items-center justify-center border-2 border-ink font-display text-ink text-xs select-none"
-    >
-      {archetype.slice(0, 2)}
+    <div className="relative shrink-0 inline-block" style={{ width: 16 * scale, height: 16 * scale }}>
+      <canvas ref={canvasRef} aria-label={`${archetype} sprite`} className="block" />
+      {dormant && (
+        <div className="absolute -top-1 -right-1">
+          <PxIcon name="zzz" scale={2} />
+        </div>
+      )}
     </div>
   );
+}
+
+/** Alias kept for drop-in compatibility */
+export const PlaceholderSprite = PxSprite;
+
+export function PxIcon({ name, scale = 2 }: { name: IconName; scale?: number }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    if (!canvasRef.current) return;
+    drawSpriteCanvas(canvasRef.current, [...ICONS[name]], '#3CC8E8', scale, false);
+  }, [name, scale]);
+
+  return <canvas ref={canvasRef} aria-hidden="true" className="inline-block shrink-0" />;
 }
 
 export function PxBar({ value, max = 10, color = 'var(--moss)' }: { value: number; max?: number; color?: string }) {
@@ -56,7 +65,12 @@ export function StatePill({ state }: { state: string }) {
     FROZEN: { bg: 'bg-flare', fg: 'text-ink', label: 'Frozen' },
   };
   const s = map[state] ?? { bg: 'bg-grid', fg: 'text-frost', label: state };
-  return <span className={`px-2 py-0.5 text-sm font-ui ${s.bg} ${s.fg}`}>{s.label}</span>;
+  return (
+    <span className={`px-2 py-0.5 text-sm font-ui inline-flex items-center gap-1 ${s.bg} ${s.fg}`}>
+      {state === 'DORMANT' && <PxIcon name="skull" scale={2} />}
+      {s.label}
+    </span>
+  );
 }
 
 export function PxDialogue({
@@ -88,7 +102,7 @@ export function PxDialogue({
 
   return (
     <div className="flex gap-3 items-start" onClick={() => setShown(text)}>
-      <PlaceholderSprite archetype={archetype} size={48} dormant={dormant} />
+      <PxSprite archetype={archetype} size={48} dormant={dormant} />
       <div className="px-box p-3 flex-1 font-log text-xl leading-snug text-frost min-h-[64px]">
         {shown}
         {shown.length < text.length && <span className="blink inline-block w-2 h-4 bg-sun ml-1" />}

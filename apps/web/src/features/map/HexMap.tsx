@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { ACCENT, drawSpriteCanvas, ICONS, spriteRows, type ArchetypeSprite } from '@outpost/sprites';
 
 export interface HexItem {
   h3: string;
@@ -20,6 +21,27 @@ const ARCH_COLORS: Record<string, string> = {
   GUARDIAN: '#52D273',
   ROGUE: '#C94BFF',
 };
+
+function makeDitherImageData(hex: string, alpha = 150): ImageData {
+  const clean = hex.replace('#', '');
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const data = new Uint8ClampedArray(8 * 8 * 4);
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 8; x++) {
+      const on = ((Math.floor(x / 2) + Math.floor(y / 2)) % 2) === 0;
+      const idx = (y * 8 + x) * 4;
+      if (on) {
+        data[idx] = r;
+        data[idx + 1] = g;
+        data[idx + 2] = b;
+        data[idx + 3] = alpha;
+      }
+    }
+  }
+  return new ImageData(data, 8, 8);
+}
 
 export function HexMap({
   hexes,
@@ -55,6 +77,11 @@ export function HexMap({
     });
 
     map.on('load', () => {
+      map.addImage('dither-fog', makeDitherImageData('#4B4180', 110));
+      for (const [arch, col] of Object.entries(ARCH_COLORS)) {
+        map.addImage(`dither-${arch}`, makeDitherImageData(col, 150));
+      }
+
       map.addSource('outpost-hexes', {
         type: 'geojson',
         data: { type: 'FeatureCollection', features: [] },
@@ -65,8 +92,7 @@ export function HexMap({
         type: 'fill',
         source: 'outpost-hexes',
         paint: {
-          'fill-color': ['get', 'color'],
-          'fill-opacity': ['case', ['==', ['get', 'status'], 'UNCLAIMED'], 0.25, 0.45],
+          'fill-pattern': ['get', 'pattern'],
         },
       });
 
@@ -105,13 +131,17 @@ export function HexMap({
       const features = hexes.map((h) => {
         const archColor = h.owner_archetype ? ARCH_COLORS[h.owner_archetype] ?? '#DDE8F0' : '#4B4180';
         const lineColor = h.status === 'CONTESTED' ? '#FF9A3C' : h.status === 'OWNED' ? archColor : '#4B4180';
+        const pattern =
+          h.status !== 'UNCLAIMED' && h.owner_archetype && h.owner_archetype in ARCH_COLORS
+            ? `dither-${h.owner_archetype}`
+            : 'dither-fog';
         return {
           type: 'Feature' as const,
           properties: {
             h3: h.h3,
             name: h.name,
             status: h.status,
-            color: archColor,
+            pattern,
             lineColor,
             selected: h.h3 === selectedH3,
           },
@@ -121,17 +151,38 @@ export function HexMap({
 
       src.setData({ type: 'FeatureCollection', features });
 
-      // Clear and re-render placeholder centroid markers
       markersRef.current.forEach((m) => m.remove());
       markersRef.current = [];
 
       hexes.forEach((h) => {
         const el = document.createElement('div');
-        el.className = 'px-1.5 py-0.5 text-xs font-display border-2 border-ink cursor-pointer select-none';
-        el.style.backgroundColor = h.owner_archetype ? ARCH_COLORS[h.owner_archetype] ?? '#231C47' : '#231C47';
-        el.style.color = h.owner_archetype ? '#14102B' : '#DDE8F0';
-        el.textContent = h.owner_ens ? h.owner_ens.split('.')[0].slice(0, 6) : h.name.slice(0, 5);
+        el.className = 'flex flex-col items-center cursor-pointer select-none';
         el.onclick = () => onSelectHex(h);
+
+        if (h.owner_archetype) {
+          const row = document.createElement('div');
+          row.className = 'flex items-end gap-0.5';
+
+          const spriteCanvas = document.createElement('canvas');
+          const key = (h.owner_archetype in ACCENT ? h.owner_archetype : 'SCOUT') as ArchetypeSprite;
+          drawSpriteCanvas(spriteCanvas, spriteRows(key), ACCENT[key], 3);
+          row.appendChild(spriteCanvas);
+
+          const iconCanvas = document.createElement('canvas');
+          drawSpriteCanvas(
+            iconCanvas,
+            [...(h.status === 'CONTESTED' ? ICONS.sword : ICONS.flag)],
+            '#FF9A3C',
+            2,
+          );
+          row.appendChild(iconCanvas);
+          el.appendChild(row);
+        } else {
+          const tag = document.createElement('div');
+          tag.className = 'px-1.5 py-0.5 bg-dusk border-2 border-grid text-xs font-ui text-frost';
+          tag.textContent = h.name;
+          el.appendChild(tag);
+        }
 
         const marker = new maplibregl.Marker({ element: el }).setLngLat(h.centroid).addTo(map);
         markersRef.current.push(marker);
