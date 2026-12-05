@@ -1,0 +1,48 @@
+{
+  "name": "@outpost/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "db:migrate": "tsx src/db/migrate.ts",
+    "bootstrap:chain": "tsx src/scripts/bootstrap-chain.ts",
+    "smoke:hedera": "tsx src/scripts/smoke-hedera.ts",
+    "smoke:x402": "tsx src/scripts/smoke-x402.ts",
+    "smoke:ens": "tsx src/scripts/smoke-ens.ts",
+    "seed:world": "tsx src/scripts/seed-world.ts",
+    "seed:agents": "tsx src/scripts/seed-agents.ts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hashgraph/sdk": "^2.56.0",
+    "@outpost/shared": "workspace:*",
+    "@x402/core": "^2.1.0",
+    "@x402/express": "^2.1.0",
+    "@x402/fetch": "^2.1.0",
+    "@x402/hedera": "^2.1.0",
+    "dotenv": "^16.4.7",
+    "h3-js": "^4.1.0",
+    "pg": "^8.13.1",
+    "pino": "^9.6.0",
+    "seedrandom": "^3.0.5",
+    "viem": "^2.23.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "@types/pg": "^8.11.10",
+    "@types/seedrandom": "^3.0.8",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.5"
+  }
+}
