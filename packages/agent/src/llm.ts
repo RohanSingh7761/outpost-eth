@@ -125,6 +125,11 @@ export async function generateObject<T>(opts: LLMGenerateOpts<T>): Promise<LLMGe
     return await runOnce();
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
+    // If Gemini is overloaded (503/429) and OpenRouter is configured, fail over immediately
+    if (!useOpenRouter && env.openrouterApiKey && (msg.includes('503') || msg.includes('429') || msg.includes('UNAVAILABLE'))) {
+      logger.warn({ err: msg }, 'Gemini unavailable, failing over to OpenRouter');
+      return await callOpenRouter(opts, env.openrouterApiKey, opts.model ?? env.openrouterModel);
+    }
     logger.warn({ err: msg }, 'LLM generateObject failed, retrying once');
     return await runOnce(msg);
   }

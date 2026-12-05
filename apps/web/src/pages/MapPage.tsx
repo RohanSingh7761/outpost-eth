@@ -59,7 +59,8 @@ export function MapPage() {
         <button
           onClick={centerOnMyGps}
           disabled={locating}
-          className="px-btn !min-h-[36px] !py-1.5 !px-3 text-xs absolute top-3 right-3 z-20"
+          style={{ position: 'absolute', top: 12, right: 12, zIndex: 20 }}
+          className="px-btn !min-h-[36px] !py-1.5 !px-3 text-xs"
         >
           {locating ? 'Locating...' : 'Use My GPS'}
         </button>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAccount, useConnect, useSignMessage } from 'wagmi';
 import { SiweMessage } from 'siwe';
 import { apiFetch } from '../lib/api';
@@ -7,13 +8,14 @@ import { PlaceholderSprite } from '../ui/PixelUI';
 
 export function OnboardingPage() {
   const nav = useNavigate();
+  const qc = useQueryClient();
   const { address, isConnected } = useAccount();
   const { connect, connectors } = useConnect();
   const { signMessageAsync } = useSignMessage();
 
   const [step, setStep] = useState(1);
   const [archetype, setArchetype] = useState<'SCOUT' | 'COMMANDER' | 'MERCHANT'>('SCOUT');
-  const [label, setLabel] = useState('');
+  const [username, setUsername] = useState('');
   const [objective, setObjective] = useState('Maximize profit and survive.');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -34,6 +36,7 @@ export function OnboardingPage() {
       }).prepareMessage();
       const signature = await signMessageAsync({ message: msg });
       await apiFetch('/api/auth/verify', { method: 'POST', body: JSON.stringify({ message: msg, signature }) });
+      await qc.invalidateQueries({ queryKey: ['me'] });
       setStep(2);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'SIWE failed');
@@ -55,7 +58,7 @@ export function OnboardingPage() {
       const res = await apiFetch<{ agentId: string }>('/api/agents', {
         method: 'POST',
         body: JSON.stringify({
-          label: label.toLowerCase().trim(),
+          label: username.toLowerCase().trim(),
           archetype,
           strategy: {
             risk_tolerance: 0.5,
@@ -110,6 +113,7 @@ export function OnboardingPage() {
           <button
             onClick={async () => {
               await apiFetch('/api/auth/guest', { method: 'POST' });
+              await qc.invalidateQueries({ queryKey: ['me'] });
               setStep(2);
             }}
             className="text-sm text-haze underline block mx-auto"
@@ -147,15 +151,19 @@ export function OnboardingPage() {
 
       {step === 3 && (
         <div className="px-box p-4 space-y-3">
-          <h1 className="font-display text-base text-frost">Name your agent</h1>
+          <h1 className="font-display text-base text-frost">Choose your username</h1>
+          <p className="text-sm text-haze">
+            Your username becomes your agent&apos;s on-chain ENS subname on Sepolia.
+          </p>
           <input
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-            placeholder="scout02"
+            value={username}
+            onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
+            placeholder="e.g. rohan01"
+            maxLength={20}
             className="w-full p-3 bg-ink border-2 border-frost text-frost font-log text-xl"
           />
-          <div className="text-sm text-haze">ENS: {label || 'name'}.outpost.eth</div>
-          <button disabled={label.length < 3} onClick={() => setStep(4)} className="px-btn w-full">
+          <div className="text-sm text-cyan">ENS Subname: {username || 'username'}.outpost.eth</div>
+          <button disabled={username.length < 3} onClick={() => setStep(4)} className="px-btn w-full">
             Continue
           </button>
         </div>

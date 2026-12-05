@@ -60,6 +60,12 @@ export async function seedWorld(centerLat?: number, centerLng?: number) {
   }
 
   await withTransaction(async (client) => {
+    // Remove any previous unclaimed hexes (and their stale missions/reports) outside the new 7-cell disk
+    await client.query(`DELETE FROM intel_reports WHERE h3 <> ALL($1) AND h3 IN (SELECT h3 FROM hexes WHERE status = 'UNCLAIMED')`, [cells]);
+    await client.query(`DELETE FROM missions WHERE h3 <> ALL($1) AND h3 IN (SELECT h3 FROM hexes WHERE status = 'UNCLAIMED')`, [cells]);
+    await client.query(`DELETE FROM hex_truth WHERE h3 <> ALL($1) AND h3 IN (SELECT h3 FROM hexes WHERE status = 'UNCLAIMED')`, [cells]);
+    await client.query(`DELETE FROM hexes WHERE h3 <> ALL($1) AND status = 'UNCLAIMED'`, [cells]);
+
     for (const cell of cells) {
       const [cLat, cLng] = h3.cellToLatLng(cell);
       const boundaryCoords = h3.cellToBoundary(cell, true); // [lng, lat][]

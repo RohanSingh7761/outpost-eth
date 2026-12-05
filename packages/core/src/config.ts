@@ -62,6 +62,7 @@ export function getEnv() {
     ensRpcUrl: process.env.ENS_RPC_URL ?? '',
     ensParentName: process.env.ENS_PARENT_NAME ?? 'outpost.eth',
     ensOwnerKey: process.env.ENS_OWNER_KEY ?? '',
+    ensSubregistry: process.env.ENS_SUBREGISTRY ?? '',
 
     llmProvider: (process.env.LLM_PROVIDER ?? 'gemini') as 'gemini' | 'openrouter',
     geminiApiKey: process.env.GEMINI_API_KEY || process.env.GEMINI_KEY || '',

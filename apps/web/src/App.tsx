@@ -1,9 +1,10 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { createConfig, http, WagmiProvider } from 'wagmi';
 import { sepolia } from 'wagmi/chains';
 import { injected } from 'wagmi/connectors';
 import { AppShell } from './features/layout/AppShell';
+import { apiFetch } from './lib/api';
 import { useOutpostStream } from './lib/sse';
 import { MapPage } from './pages/MapPage';
 import { AgentsPage } from './pages/AgentsPage';
@@ -29,22 +30,38 @@ const wagmiConfig = createConfig({
   },
 });
 
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { data: me, isLoading } = useQuery({
+    queryKey: ['me'],
+    queryFn: () => apiFetch<{ player: { id: string } | null }>('/api/me'),
+  });
+
+  if (isLoading) {
+    return <div className="p-4 text-haze font-ui">Checking session...</div>;
+  }
+  if (!me?.player) {
+    return <Navigate to="/onboarding" replace />;
+  }
+  return <>{children}</>;
+}
+
 function OutpostRoutes() {
   useOutpostStream();
   return (
     <AppShell>
       <Routes>
-        <Route path="/" element={<MapPage />} />
-        <Route path="/agents" element={<AgentsPage />} />
-        <Route path="/agents/:id" element={<AgentDetailPage />} />
-        <Route path="/market" element={<MarketPage />} />
-        <Route path="/feed" element={<FeedPage />} />
-        <Route path="/wallet" element={<WalletPage />} />
         <Route path="/onboarding" element={<OnboardingPage />} />
-        <Route path="/courier" element={<CourierPage />} />
-        <Route path="/watch" element={<WatchPage />} />
-        <Route path="/judge" element={<JudgePage />} />
-        <Route path="/admin" element={<AdminPage />} />
+        <Route path="/" element={<ProtectedRoute><MapPage /></ProtectedRoute>} />
+        <Route path="/agents" element={<ProtectedRoute><AgentsPage /></ProtectedRoute>} />
+        <Route path="/agents/:id" element={<ProtectedRoute><AgentDetailPage /></ProtectedRoute>} />
+        <Route path="/market" element={<ProtectedRoute><MarketPage /></ProtectedRoute>} />
+        <Route path="/feed" element={<ProtectedRoute><FeedPage /></ProtectedRoute>} />
+        <Route path="/wallet" element={<ProtectedRoute><WalletPage /></ProtectedRoute>} />
+        <Route path="/courier" element={<ProtectedRoute><CourierPage /></ProtectedRoute>} />
+        <Route path="/watch" element={<ProtectedRoute><WatchPage /></ProtectedRoute>} />
+        <Route path="/judge" element={<ProtectedRoute><JudgePage /></ProtectedRoute>} />
+        <Route path="/admin" element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AppShell>
   );

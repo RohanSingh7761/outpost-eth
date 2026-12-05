@@ -165,6 +165,12 @@ export async function createAgentSaga(params: {
       `UPDATE agents SET state = 'ACTIVE', creation_step = 'ready', next_tick_at = now() WHERE id = $1 AND state = 'CREATING'`,
       [agentId],
     );
+    if (params.ownerPlayerId) {
+      await client.query(`UPDATE players SET ens_name = COALESCE(ens_name, $2) WHERE id = $1`, [
+        params.ownerPlayerId,
+        ensName,
+      ]);
+    }
     await emitEvent(
       {
         type: 'agent.created',
