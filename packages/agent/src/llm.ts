@@ -18,6 +18,38 @@ export interface LLMGenerateResult<T> {
   usage: { inputTokens: number; outputTokens: number };
 }
 
+function formatLlmError(provider: 'Gemini' | 'OpenRouter', status: number, errText: string): string {
+  let detail = errText.trim();
+  try {
+    const parsed = JSON.parse(errText) as { error?: { message?: string }; message?: string };
+    detail = parsed?.error?.message || parsed?.message || detail;
+  } catch {
+    // Keep raw text if not JSON
+  }
+  detail = detail.replace(/\s+/g, ' ').slice(0, 260);
+
+  if (status === 401) {
+    const keyName = provider === 'OpenRouter' ? 'OPENROUTER_API_KEY' : 'GEMINI_API_KEY';
+    return `${provider} error (401): ${detail || 'Invalid or expired API key.'} Check ${keyName} in .env.`;
+  }
+  if (status === 402) {
+    return `${provider} error (402): Insufficient credits or billing required. ${detail}`;
+  }
+  if (status === 403) {
+    return `${provider} error (403): Access denied. ${detail}`;
+  }
+  if (status === 404) {
+    return `${provider} error (404): Model not found. ${detail}`;
+  }
+  if (status === 429) {
+    return `${provider} error (429): Rate limit or quota exceeded. ${detail}`;
+  }
+  if (status >= 500) {
+    return `${provider} error (${status}): Service temporarily unavailable. ${detail}`;
+  }
+  return `${provider} error (${status}): ${detail || 'Request failed.'}`;
+}
+
 async function callGemini<T>(opts: LLMGenerateOpts<T>, apiKey: string, model: string): Promise<LLMGenerateResult<T>> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
   const jsonSchema = zodToJsonSchema(opts.schema, { $refStrategy: 'none' }) as Record<string, unknown>;
@@ -41,7 +73,7 @@ async function callGemini<T>(opts: LLMGenerateOpts<T>, apiKey: string, model: st
 
   if (!res.ok) {
     const errText = await res.text();
-    throw new Error(`Gemini API error (${res.status}): ${errText.slice(0, 300)}`);
+    throw new Error(formatLlmError('Gemini', res.status, errText));
   }
 
   const data = (await res.json()) as {
@@ -74,7 +106,7 @@ async function callOpenRouter<T>(opts: LLMGenerateOpts<T>, apiKey: string, model
     body: JSON.stringify({
       model,
       temperature: opts.temperature,
-      max_tokens: opts.maxTokens,
+      max_tokens: Math.max(2048, opts.maxTokens * 2),
       messages: [
         { role: 'system', content: `${opts.system}\n\nReturn ONLY valid JSON matching schema: ${JSON.stringify(jsonSchema)}` },
         { role: 'user', content: opts.user },
@@ -85,15 +117,20 @@ async function callOpenRouter<T>(opts: LLMGenerateOpts<T>, apiKey: string, model
 
   if (!res.ok) {
     const errText = await res.text();
-    throw new Error(`OpenRouter API error (${res.status}): ${errText.slice(0, 300)}`);
+    throw new Error(formatLlmError('OpenRouter', res.status, errText));
   }
 
   const data = (await res.json()) as {
     choices?: Array<{ message?: { content?: string } }>;
     usage?: { prompt_tokens?: number; completion_tokens?: number };
   };
-  const text = data.choices?.[0]?.message?.content ?? '{}';
-  const parsed = opts.schema.parse(JSON.parse(text));
+  const rawText = data.choices?.[0]?.message?.content ?? '{}';
+  const cleanedText = rawText
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  const parsed = opts.schema.parse(JSON.parse(cleanedText || '{}'));
 
   return {
     value: parsed,

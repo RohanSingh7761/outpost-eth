@@ -16,5 +16,8 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   return data as T;
 }
 
-export const HASHSCAN_TX = (txId: string) =>
-  `https://hashscan.io/testnet/transaction/${txId.replace('@', '-').replace('.', '-')}`;
+export const HASHSCAN_TX = (txId: string) => {
+  const [account, ts] = txId.split('@');
+  const formatted = ts ? `${account}-${ts.replace('.', '-')}` : txId;
+  return `https://hashscan.io/testnet/transaction/${formatted}`;
+};

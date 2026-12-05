@@ -177,8 +177,11 @@ export async function createEnsSubname(params: {
   }
   await publicClient.waitForTransactionReceipt({ hash: subnodeTx });
 
-  // Note: On ENSv2, PublicResolver.setAddr/setText may require ENSv2's OwnedResolver if PublicResolver checks ENSv1 ownership.
-  // Try PublicResolver multicall, and if it reverts on ENSv2, still return the minted subname tx!
+  // On ENSv2 (ensSubregistry), ENSv1 PublicResolver does not own the node, so skip v1 multicall unless ENSv1 is used.
+  if (ensSubregistry) {
+    return { ensName, txHash: subnodeTx, fallback: false };
+  }
+
   try {
     const calls: `0x${string}`[] = [
       encodeFunctionData({

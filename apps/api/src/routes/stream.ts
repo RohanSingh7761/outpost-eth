@@ -10,11 +10,15 @@ streamRouter.get('/events', async (req, res) => {
             a.ens_name, a.archetype
      FROM events e
      LEFT JOIN agents a ON a.id = e.agent_id
-     WHERE e.visibility = 'PUBLIC'
+     WHERE (
+       e.visibility = 'PUBLIC'
+       OR ($2::uuid IS NOT NULL AND e.type = 'agent.error' AND a.owner_player_id = $2)
+       OR ($3::boolean = true)
+     )
        AND ($1::bigint IS NULL OR e.id < $1)
      ORDER BY e.id DESC
      LIMIT 50`,
-    [cursor],
+    [cursor, req.player?.id ?? null, Boolean(req.player?.isAdmin)],
   );
   res.json({ events: rows.rows });
 });
@@ -47,14 +51,15 @@ streamRouter.get('/stream', async (req, res) => {
       try {
         const evRes = await getPool().query(
           `SELECT e.id, e.ts, e.type, e.visibility, e.epoch, e.agent_id, e.h3, e.mission_id, e.hedera_tx_id, e.payload,
-                  a.ens_name, a.archetype
+                  a.ens_name, a.archetype, a.owner_player_id
            FROM events e LEFT JOIN agents a ON a.id = e.agent_id
            WHERE e.id = $1`,
           [Number(msg.payload)],
         );
         const ev = evRes.rows[0];
         if (!ev) return;
-        if (ev.visibility === 'PUBLIC' || req.player?.isAdmin) {
+        const isOwnerError = ev.type === 'agent.error' && req.player?.id && ev.owner_player_id === req.player.id;
+        if (ev.visibility === 'PUBLIC' || req.player?.isAdmin || isOwnerError) {
           res.write(`id: ${ev.id}\nevent: ${ev.type}\ndata: ${JSON.stringify(ev)}\n\n`);
         }
       } catch (err) {

@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAccount, useConnect, useSignMessage } from 'wagmi';
 import { SiweMessage } from 'siwe';
 import { apiFetch } from '../lib/api';
@@ -13,12 +13,23 @@ export function OnboardingPage() {
   const { connect, connectors } = useConnect();
   const { signMessageAsync } = useSignMessage();
 
+  const { data: me } = useQuery({
+    queryKey: ['me'],
+    queryFn: () => apiFetch<{ player: { id: string } | null }>('/api/me'),
+  });
+
   const [step, setStep] = useState(1);
   const [archetype, setArchetype] = useState<'SCOUT' | 'COMMANDER' | 'MERCHANT'>('SCOUT');
   const [username, setUsername] = useState('');
-  const [objective, setObjective] = useState('Maximize profit and survive.');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  // If already signed in, skip Step 1 automatically
+  useEffect(() => {
+    if (me?.player && step === 1) {
+      setStep(2);
+    }
+  }, [me?.player, step]);
 
   async function handleSiwe() {
     setError('');
@@ -66,7 +77,7 @@ export function OnboardingPage() {
             intel_budget_pct: 0.2,
             expansion_bias: archetype === 'COMMANDER' ? 0.7 : 0.1,
             raid_bias: archetype === 'COMMANDER' ? 0.4 : 0,
-            objective,
+            objective: '',
           },
           mandate: defaults,
         }),
@@ -82,8 +93,8 @@ export function OnboardingPage() {
   return (
     <div className="p-4 space-y-4">
       <div className="flex justify-between items-center text-sm text-haze">
-        <span>Step {step} of 4</span>
-        {step > 1 && (
+        <span>Step {me?.player ? step - 1 : step} of {me?.player ? 3 : 4}</span>
+        {step > (me?.player ? 2 : 1) && (
           <button onClick={() => setStep(step - 1)} className="text-cyan">
             Back
           </button>
@@ -126,23 +137,32 @@ export function OnboardingPage() {
       {step === 2 && (
         <div className="space-y-3">
           <h1 className="font-display text-base text-frost">Pick archetype</h1>
-          {(['SCOUT', 'COMMANDER', 'MERCHANT'] as const).map((arch) => (
-            <div
-              key={arch}
-              onClick={() => setArchetype(arch)}
-              className={`px-box p-3 flex items-center gap-3 cursor-pointer ${
-                archetype === arch ? 'outline outline-4 outline-white' : ''
-              }`}
-            >
-              <PlaceholderSprite archetype={arch} size={48} />
-              <div>
-                <div className="font-ui text-lg text-frost">{arch}</div>
-                <div className="text-sm text-haze">
-                  {arch === 'SCOUT' ? 'Sells hex surveys (300cr)' : arch === 'COMMANDER' ? 'Captures & raids (700cr)' : 'Trades intel (400cr)'}
+          {(['SCOUT', 'COMMANDER', 'MERCHANT'] as const).map((arch) => {
+            const selected = archetype === arch;
+            return (
+              <div
+                key={arch}
+                onClick={() => setArchetype(arch)}
+                style={{ '--outline': selected ? 'var(--gold)' : 'var(--grid)' } as React.CSSProperties}
+                className={`px-box p-3 flex items-center gap-3 cursor-pointer ${
+                  selected ? '!bg-dusk-2' : 'opacity-80'
+                }`}
+              >
+                <PlaceholderSprite archetype={arch} size={48} />
+                <div className="flex-1">
+                  <div className="flex items-center justify-between">
+                    <span className={`font-ui text-lg ${selected ? 'text-gold' : 'text-frost'}`}>{arch}</span>
+                    {selected && (
+                      <span className="px-2 py-0.5 bg-gold text-ink font-display text-[10px]">SELECTED</span>
+                    )}
+                  </div>
+                  <div className="text-sm text-haze">
+                    {arch === 'SCOUT' ? 'Sells hex surveys (300cr)' : arch === 'COMMANDER' ? 'Captures & raids (700cr)' : 'Trades intel (400cr)'}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
           <button onClick={() => setStep(3)} className="px-btn w-full">
             Continue
           </button>
@@ -171,13 +191,14 @@ export function OnboardingPage() {
 
       {step === 4 && (
         <div className="px-box p-4 space-y-3">
-          <h1 className="font-display text-base text-frost">Objective & launch</h1>
-          <textarea
-            value={objective}
-            onChange={(e) => setObjective(e.target.value)}
-            rows={3}
-            className="w-full p-2 bg-ink border-2 border-frost text-frost font-ui"
-          />
+          <h1 className="font-display text-base text-frost">Review &amp; launch</h1>
+          <div className="text-sm text-frost space-y-1 font-ui">
+            <div>Archetype: <span className="text-gold">{archetype}</span></div>
+            <div>ENS Subname: <span className="text-cyan">{username}.outpost.eth</span></div>
+          </div>
+          <p className="text-xs text-haze">
+            Your agent will run autonomously using the global {archetype} strategy prompt. You can add custom player instructions anytime on the Agent screen.
+          </p>
           <button disabled={busy} onClick={handleLaunch} className="px-btn w-full">
             {busy ? 'Creating Hedera wallet & ENS...' : 'Launch Agent'}
           </button>

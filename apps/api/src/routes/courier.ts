@@ -23,6 +23,10 @@ const upload = multer({
 export const courierRouter = Router();
 
 courierRouter.get('/missions', async (req, res) => {
+  if (!req.player) {
+    res.json({ missions: [] });
+    return;
+  }
   const near = String(req.query.near ?? '');
   const [latStr, lngStr] = near.split(',');
   const hasCoords = latStr && lngStr && !Number.isNaN(Number(latStr)) && !Number.isNaN(Number(lngStr));
@@ -42,14 +46,17 @@ courierRouter.get('/missions', async (req, res) => {
             ST_Y(h.anchor::geometry) AS anchor_lat, ST_X(h.anchor::geometry) AS anchor_lng,
             ${
               hasCoords
-                ? `ST_Distance(h.anchor, ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography)`
+                ? `ST_Distance(h.anchor, ST_SetSRID(ST_MakePoint($3, $2), 4326)::geography)`
                 : 'NULL::real'
             } AS distance_m
      FROM missions m
+     JOIN agents a ON a.id = m.poster_agent_id
      JOIN hexes h ON h.h3 = m.h3
-     WHERE m.state = 'OPEN' AND m.expires_at > now()
+     WHERE m.state = 'OPEN'
+       AND m.expires_at > now()
+       AND a.owner_player_id = $1
      ORDER BY m.reward DESC, m.expires_at ASC`,
-    hasCoords ? [Number(latStr), Number(lngStr)] : [],
+    hasCoords ? [req.player.id, Number(latStr), Number(lngStr)] : [req.player.id],
   );
 
   res.json({

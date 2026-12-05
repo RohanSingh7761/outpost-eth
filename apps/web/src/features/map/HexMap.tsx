@@ -227,5 +227,5 @@ export function HexMap({
     }
   }, [hexes, selectedH3, onSelectHex]);
 
-  return <div ref={containerRef} className="w-full h-[440px] md:h-full md:min-h-[480px]" />;
+  return <div ref={containerRef} className="w-full h-full min-h-[420px]" />;
 }

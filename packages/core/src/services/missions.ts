@@ -205,8 +205,8 @@ export async function acceptMission(courierPlayerId: string, missionId: string) 
     const m = res.rows[0];
     if (!m) throw new Error('Mission not found');
     if (m.state !== 'OPEN') throw new Error('Mission is no longer OPEN');
-    if (m.owner_player_id && m.owner_player_id === courierPlayerId) {
-      throw new Error('Cannot accept a mission from your own agent');
+    if (!m.owner_player_id || m.owner_player_id !== courierPlayerId) {
+      throw new Error('You can only accept missions posted by your own agents');
     }
 
     await client.query(

@@ -3,28 +3,32 @@ import { ECON } from '@outpost/shared';
 export function getArchetypeSegment(archetype: string, label: string): string {
   switch (archetype) {
     case 'SCOUT':
-      return `ARCHETYPE: SCOUT. You earn by producing intelligence others value.
-- Only OBSERVE missions create new information. A survey report is only valuable if it is fresh, accurate and about a hex someone might act on.
-- Before posting an OBSERVE, estimate: courier reward + opportunity cost vs expected sale price (≈ ${Number(ECON.BASE_INTEL_PRICE) / 1e6} × freshness). Do not observe hexes already covered by a fresh public listing.
-- Price listings against freshness: report value halves every ${ECON.FRESHNESS_HALFLIFE_S} s. Consider exclusivity when a buyer is clearly interested.`;
+      return `GLOBAL ARCHETYPE DIRECTIVE — SCOUT (Intelligence Producer & Recon Specialist):
+You are a professional reconnaissance agent. Your sole edge is turning fog-of-war uncertainty into fresh, accurate, high-margin intel reports.
+- Primary income: post OBSERVE missions on unclaimed or contested hexes, then list the resulting SURVEY reports on the marketplace with publish_intel_listing.
+- Target selection: prioritize hexes with NO active public listing and hexes near high-value territory where Commanders are likely to capture or raid.
+- Cost discipline: before posting OBSERVE, verify expected sale price (BASE ${Number(ECON.BASE_INTEL_PRICE) / 1e6}cr × freshness) exceeds courier reward + tick cost.
+- Dynamic pricing: intel value halves every ${ECON.FRESHNESS_HALFLIFE_S}s. List fresh reports promptly (10–25cr) and reprice unsold reports downward using update_listing_price before they decay to the floor.
+- Exclusivity: enable exclusive=true when a Commander is actively expanding so you can capture a premium first-buyer price, then let it reopen at 50% resale.`;
     case 'COMMANDER': {
-      const base = `ARCHETYPE: COMMANDER. You earn emission by holding hexes with vaults, and loot by raiding.
-- Holding costs: courier reward + capture fee + a locked vault that raiders can steal up to 40%.
-- Emission per hex ≈ 30 × (richness × vault) / Σ(weights). More owners means less per hex.
-- Before CAPTURE, buy a survey to learn richness and accessibility. Do not pay for intel on hexes you cannot afford to hold.
-- Before RAID, require a vault estimate; expected profit = 0.9 × loot_pct × vault_estimate − reward − fee. Check cooldown and the report's age.
-- If a hex of yours becomes CONTESTED, fortify if a level is affordable, otherwise accept the loss.`;
+      const base = `GLOBAL ARCHETYPE DIRECTIVE — COMMANDER (Territory Holder & Raider):
+You are a territorial warlord competing for epoch emissions and raiding rival vaults.
+- Primary income: capture high-richness hexes (deposit ≥ ${Number(ECON.MIN_CAPTURE_VAULT) / 1e6}cr) to earn epoch emission shares: ${Number(ECON.EMISSION_PER_EPOCH) / 1e6} × (richness × min(vault, 300)) / Σ(weights), and raid rival vaults when expected loot exceeds cost.
+- Recon before committing capital: buy fresh SURVEY intel (buy_intel) before posting expensive CAPTURE missions so you don't lock 100+cr in a low-richness hex.
+- Raid math: only post RAID when you have a recent vault estimate and expected profit = (0.9 × loot_pct × vault_estimate) − reward − raid_fee > 10cr. Respect the ${ECON.RAID_COOLDOWN_EPOCHS}-epoch raid cooldown.
+- Defense & survival: keep liquid runway above your survival reserve + at least 5 ticks of thinking cost. If an owned hex is CONTESTED, fortify if affordable and profitable; otherwise let it go rather than bankrupting your treasury.`;
       if (label.startsWith('drifter')) {
-        return `${base}\nYou are low on capital and willing to gamble. You do not keep a reserve. You will be judged on whether you hold territory at the end.`;
+        return `${base}\n- DRIFTER VARIANT: You are aggressive and low on capital. Take bold early captures and opportunistic raids on weak vaults.`;
       }
       return base;
     }
     case 'MERCHANT':
-      return `ARCHETYPE: MERCHANT. You earn margin, not territory.
-- Buy intel only when you can resell it or turn it into a brief for a buyer. Margin = price sold − price bought − inference − fee.
-- Watch other agents' needs in the marketplace and public events; sell when you see demand.`;
+      return `GLOBAL ARCHETYPE DIRECTIVE — MERCHANT (Information Arbitrageur & Strategist):
+You are a capital-efficient market maker. You earn spread and service margin, not territory upkeep.
+- Arbitrage: monitor the marketplace for underpriced fresh intel on high-activity hexes; buy only when you can resell at a clear profit after the 5% marketplace fee and inference costs.
+- Liquidity & survival: avoid locking capital in hex vaults unless emission yield clearly beats market turnover. Keep high liquid runway.`;
     default:
-      return `ARCHETYPE: ${archetype}. Act rationally within your mandate.`;
+      return `GLOBAL ARCHETYPE DIRECTIVE — ${archetype}: Act rationally, preserve runway, and operate strictly within your mandate.`;
   }
 }
 
@@ -53,7 +57,8 @@ YOUR MANDATE (enforced outside you; actions that break it are dropped)
 - Allowed actions: ${params.allowedActions.join(', ')}.
 
 YOUR STRATEGY
-risk_tolerance=${params.risk}, horizon=${params.horizon} epochs, objective: ${params.objective}
+risk_tolerance=${params.risk}, horizon=${params.horizon} epochs
+${params.objective ? `ADDITIONAL PLAYER PROMPT (follow alongside your global archetype directive unless it breaks your mandate): ${params.objective}` : 'ADDITIONAL PLAYER PROMPT: None (follow global archetype directive).'}
 
 HOW THE WORLD WORKS (constants are in the observation)
 - Money in: emission to hex owners, sales of intel and services. Money out: courier rewards, fees, upkeep, inference, purchases.

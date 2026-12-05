@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, HASHSCAN_TX } from '../lib/api';
@@ -7,17 +7,39 @@ import { PlaceholderSprite, PxBar, PxDialogue, PxIcon, StatePill } from '../ui/P
 export function AgentDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [tab, setTab] = useState<'why' | 'ledger'>('why');
+  const [playerPrompt, setPlayerPrompt] = useState('');
+  const [promptSaved, setPromptSaved] = useState(false);
   const qc = useQueryClient();
 
   const { data: detail } = useQuery({
     queryKey: ['agent', id],
     queryFn: () =>
       apiFetch<{
-        agent: { id: string; ens_name: string; archetype: string; state: string; hedera_account_id: string };
+        agent: {
+          id: string;
+          ens_name: string;
+          archetype: string;
+          state: string;
+          hedera_account_id: string;
+          strategy?: {
+            risk_tolerance: number;
+            time_horizon_epochs: number;
+            intel_budget_pct: number;
+            expansion_bias: number;
+            raid_bias: number;
+            objective: string;
+          };
+        };
         treasury: { liquid_credits: number; vault_credits: number; escrow_credits: number; runway_ticks: number };
       }>(`/api/agents/${id}`),
     enabled: Boolean(id),
   });
+
+  useEffect(() => {
+    if (detail?.agent?.strategy?.objective !== undefined) {
+      setPlayerPrompt(detail.agent.strategy.objective);
+    }
+  }, [detail?.agent?.strategy?.objective]);
 
   const { data: decisions } = useQuery({
     queryKey: ['agent', id, 'decisions'],
@@ -91,6 +113,46 @@ export function AgentDetailPage() {
         >
           {tab === 'why' ? 'View Ledger' : 'View Why'}
         </button>
+      </div>
+
+      <div className="px-box p-3 space-y-2">
+        <div className="flex justify-between items-center">
+          <span className="font-ui text-sm text-frost">Additional Player Prompt</span>
+          <span className="text-xs text-haze">Runs with global {ag.archetype} prompt</span>
+        </div>
+        <div className="flex gap-2">
+          <input
+            value={playerPrompt}
+            onChange={(e) => {
+              setPlayerPrompt(e.target.value);
+              setPromptSaved(false);
+            }}
+            placeholder="e.g. Focus on capturing Hub first, avoid raids"
+            maxLength={500}
+            className="flex-1 p-2 bg-ink border-2 border-grid text-frost font-ui text-sm"
+          />
+          <button
+            onClick={async () => {
+              const s = detail.agent.strategy ?? {
+                risk_tolerance: 0.5,
+                time_horizon_epochs: 8,
+                intel_budget_pct: 0.2,
+                expansion_bias: 0.5,
+                raid_bias: 0.2,
+                objective: '',
+              };
+              await apiFetch(`/api/agents/${ag.id}/strategy`, {
+                method: 'PATCH',
+                body: JSON.stringify({ ...s, objective: playerPrompt }),
+              });
+              setPromptSaved(true);
+              qc.invalidateQueries({ queryKey: ['agent', id] });
+            }}
+            className="px-btn !min-h-[40px] !py-1 !px-3 text-xs"
+          >
+            {promptSaved ? 'Saved' : 'Save'}
+          </button>
+        </div>
       </div>
 
       {tab === 'why' && (

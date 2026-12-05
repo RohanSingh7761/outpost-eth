@@ -37,6 +37,20 @@ export function useOutpostStream() {
       es.addEventListener(type, refresh);
     }
 
-    return () => es.close();
+    const onAgentError = (evt: MessageEvent) => {
+      refresh();
+      try {
+        const parsed = JSON.parse(evt.data);
+        window.dispatchEvent(new CustomEvent('outpost:agent-error', { detail: parsed }));
+      } catch {
+        // Ignore malformed SSE payload
+      }
+    };
+    es.addEventListener('agent.error', onAgentError);
+
+    return () => {
+      es.removeEventListener('agent.error', onAgentError);
+      es.close();
+    };
   }, [qc]);
 }

@@ -1,8 +1,37 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api';
 import { HexMap, type HexItem } from '../features/map/HexMap';
-import { PlaceholderSprite } from '../ui/PixelUI';
+import { PxSprite, StatePill } from '../ui/PixelUI';
+
+function formatAgentEvent(ev: { type: string; ens_name?: string; payload?: Record<string, unknown> }): string {
+  const name = ev.ens_name ? ev.ens_name.split('.')[0] : 'Agent';
+  switch (ev.type) {
+    case 'agent.decision':
+      return `${name}: ${String(ev.payload?.summary || 'thinking')}`;
+    case 'mission.posted':
+      return `${name} posted a ${String(ev.payload?.kind || 'field')} op`;
+    case 'intel.listed':
+      return `${name} listed intel (${String(ev.payload?.priceCredits ?? '')}cr)`;
+    case 'intel.purchased':
+      return `${name} bought intel via x402`;
+    case 'hex.captured':
+      return `${name} captured a hex!`;
+    case 'hex.raided':
+      return `${name} raided a hex!`;
+    case 'hex.contested':
+      return `Raid underway!`;
+    case 'policy.blocked':
+      return `${name} action blocked by policy`;
+    case 'hedera.tx':
+      return `Hedera tx confirmed`;
+    case 'epoch.tick':
+      return `Epoch resolved`;
+    default:
+      return `${name} · ${ev.type}`;
+  }
+}
 
 export function MapPage() {
   const qc = useQueryClient();
@@ -14,9 +43,22 @@ export function MapPage() {
     queryFn: () => apiFetch<{ epoch: number; hexes: HexItem[] }>('/api/world'),
   });
 
+  const { data: agentsData } = useQuery({
+    queryKey: ['agents'],
+    queryFn: () =>
+      apiFetch<{
+        agents: Array<{ id: string; ens_name: string; archetype: string; state: string; owned_hexes: number }>;
+      }>('/api/agents'),
+    refetchInterval: 8000,
+  });
+
   const { data: eventsData } = useQuery({
     queryKey: ['events'],
-    queryFn: () => apiFetch<{ events: Array<{ id: number; type: string; ts: string; ens_name?: string; h3?: string }> }>('/api/events'),
+    queryFn: () =>
+      apiFetch<{
+        events: Array<{ id: number; type: string; ts: string; ens_name?: string; payload?: Record<string, unknown> }>;
+      }>('/api/events'),
+    refetchInterval: 4000,
   });
 
   function centerOnMyGps() {
@@ -39,7 +81,6 @@ export function MapPage() {
     );
   }
 
-  // Auto-center once on startup if world is still at the default fallback coordinates
   useEffect(() => {
     if (!world?.hexes.length) return;
     if (sessionStorage.getItem('outpost_gps_centered')) return;
@@ -52,22 +93,66 @@ export function MapPage() {
     }
   }, [world]);
 
+  const latestBanner = (eventsData?.events ?? []).find((e) => e.type !== 'agent.created');
+  const agents = agentsData?.agents ?? [];
+
   return (
-    <div className="flex-1 flex flex-col relative">
-      <div className="flex-1 min-h-[420px] relative">
+    <div className="flex-1 flex flex-col relative h-[calc(100vh-116px)]">
+      <div className="flex-1 relative">
         <HexMap hexes={world?.hexes ?? []} selectedH3={selected?.h3 ?? null} onSelectHex={setSelected} />
+
+        {/* Live Agent Notification Pill */}
+        {latestBanner && (
+          <div
+            style={{ position: 'absolute', top: 12, left: 12, right: 112, zIndex: 20 }}
+            className="px-box !m-0 px-3 py-2 bg-dusk/95 flex items-center gap-2"
+          >
+            <span className="inline-block w-2 h-2 bg-moss blink shrink-0" />
+            <span className="font-log text-lg text-sun truncate">{formatAgentEvent(latestBanner)}</span>
+          </div>
+        )}
+
+        {/* GPS Recenter Button */}
         <button
           onClick={centerOnMyGps}
           disabled={locating}
           style={{ position: 'absolute', top: 12, right: 12, zIndex: 20 }}
-          className="px-btn !min-h-[36px] !py-1.5 !px-3 text-xs"
+          className="px-btn !m-0 !min-h-[36px] !py-1.5 !px-3 text-xs"
         >
           {locating ? 'Locating...' : 'Use My GPS'}
         </button>
+
+        {/* Floating Agent Status Strip */}
+        {agents.length > 0 && !selected && (
+          <div
+            style={{ position: 'absolute', bottom: 12, left: 12, right: 12, zIndex: 20 }}
+            className="flex gap-2 overflow-x-auto pb-1"
+          >
+            {agents.map((ag) => (
+              <Link
+                key={ag.id}
+                to={`/agents/${ag.id}`}
+                className="px-box !m-0 px-2.5 py-1.5 bg-dusk/95 flex items-center gap-2 shrink-0"
+              >
+                <PxSprite archetype={ag.archetype} size={28} dormant={ag.state === 'DORMANT'} />
+                <div>
+                  <div className="font-ui text-xs text-frost">{ag.ens_name.split('.')[0]}</div>
+                  <div className="flex items-center gap-1">
+                    <StatePill state={ag.state} />
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
 
+      {/* Selected Hex Bottom Sheet */}
       {selected && (
-        <div className="px-box p-4 bg-dusk m-3 z-20">
+        <div
+          style={{ position: 'absolute', bottom: 12, left: 12, right: 12, zIndex: 25 }}
+          className="px-box !m-0 p-4 bg-dusk"
+        >
           <div className="flex justify-between items-start">
             <div>
               <h2 className="font-display text-sm text-frost">{selected.name}</h2>
@@ -80,31 +165,13 @@ export function MapPage() {
             </button>
           </div>
           <div className="mt-3 flex items-center gap-3">
-            {selected.owner_archetype && <PlaceholderSprite archetype={selected.owner_archetype} size={36} />}
+            {selected.owner_archetype && <PxSprite archetype={selected.owner_archetype} size={36} />}
             <div className="font-ui text-base">
               Owner: <span className="text-cyan">{selected.owner_ens ?? 'Fog (unclaimed)'}</span>
             </div>
           </div>
         </div>
       )}
-
-      {/* Compact feed preview */}
-      <div className="px-3 pb-3">
-        <div className="px-box p-3">
-          <div className="font-ui text-sm text-haze mb-2">Recent activity</div>
-          <div className="space-y-1 font-log text-lg max-h-28 overflow-y-auto">
-            {(eventsData?.events ?? []).slice(0, 4).map((ev) => (
-              <div key={ev.id} className="text-frost truncate">
-                <span className="text-haze">{ev.ts.slice(11, 19)}</span> · {ev.type}{' '}
-                {ev.ens_name ? `(${ev.ens_name})` : ''}
-              </div>
-            ))}
-            {(!eventsData || eventsData.events.length === 0) && (
-              <div className="text-haze">No events yet. Waiting for first agent tick.</div>
-            )}
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

@@ -2,21 +2,74 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch, HASHSCAN_TX } from '../lib/api';
 
+type FeedEvent = {
+  id: number;
+  ts: string;
+  type: string;
+  ens_name?: string;
+  h3?: string;
+  hedera_tx_id?: string | null;
+  payload: Record<string, unknown>;
+};
+
+function describeEvent(e: FeedEvent): string {
+  const p = e.payload ?? {};
+  switch (e.type) {
+    case 'hedera.tx': {
+      const kind = p.kind ? String(p.kind) : 'Hedera transaction';
+      const tiny = p.tinybars ? ` · ${(Number(p.tinybars) / 1e6).toFixed(2)} cr` : '';
+      const memo = p.memo ? ` · ${String(p.memo)}` : '';
+      return `${kind}${tiny}${memo}`;
+    }
+    case 'agent.decision': {
+      const speech = p.speech ? String(p.speech) : '';
+      if (speech) return speech;
+      const action = p.action ? String(p.action) : 'Completed tick';
+      return `Action: ${action}`;
+    }
+    case 'mission.posted': {
+      const kind = p.kind ? String(p.kind) : 'FIELD_OP';
+      const reward = p.reward ? ` · Reward ${(Number(p.reward) / 1e6).toFixed(1)} cr` : '';
+      return `Posted ${kind} mission${reward}`;
+    }
+    case 'mission.accepted':
+      return 'Courier accepted mission';
+    case 'mission.settled':
+      return `Mission settled${p.kind ? ` (${String(p.kind)})` : ''}`;
+    case 'intel.listed': {
+      const price = p.priceCredits ?? (p.basePrice ? Number(p.basePrice) / 1e6 : null);
+      return `Listed hex survey${price !== null ? ` for ${Number(price).toFixed(1)} cr` : ''}`;
+    }
+    case 'intel.purchased': {
+      const price = p.price ? ` for ${(Number(p.price) / 1e6).toFixed(1)} cr` : '';
+      return `Purchased intel${price}`;
+    }
+    case 'hex.captured':
+      return `Captured hex${p.vault ? ` with ${(Number(p.vault) / 1e6).toFixed(0)} cr vault` : ''}`;
+    case 'hex.contested':
+      return 'Hex entered contested state';
+    case 'hex.raided':
+      return `Raided hex${p.loot ? ` for ${(Number(p.loot) / 1e6).toFixed(1)} cr` : ''}`;
+    case 'hex.lapsed':
+      return 'Hex ownership lapsed';
+    case 'epoch.tick':
+      return `Epoch ${p.epoch ?? ''} resolved${p.emitted ? ` · ${(Number(p.emitted) / 1e6).toFixed(1)} cr emitted` : ''}`;
+    case 'policy.blocked':
+      return `Blocked: ${String(p.reason ?? p.action ?? 'policy rule')}`;
+    case 'agent.error':
+      return String(p.error ?? 'Agent tick failed');
+    default:
+      return p.speech ? String(p.speech) : p.memo ? String(p.memo) : e.type;
+  }
+}
+
 export function FeedPage() {
   const [filter, setFilter] = useState<'all' | 'money' | 'territory' | 'blocked'>('all');
   const { data } = useQuery({
     queryKey: ['events'],
     queryFn: () =>
       apiFetch<{
-        events: Array<{
-          id: number;
-          ts: string;
-          type: string;
-          ens_name?: string;
-          h3?: string;
-          hedera_tx_id?: string | null;
-          payload: Record<string, unknown>;
-        }>;
+        events: FeedEvent[];
       }>('/api/events'),
   });
 
@@ -51,7 +104,8 @@ export function FeedPage() {
               <div className="font-ui text-frost text-sm truncate">
                 {e.type} {e.ens_name ? `· ${e.ens_name}` : ''}
               </div>
-              <div className="font-log text-base text-haze">
+              <div className="font-log text-sm text-cyan/90 truncate">{describeEvent(e)}</div>
+              <div className="font-log text-xs text-haze">
                 {e.ts.slice(11, 19)} {e.h3 ? `· ${e.h3.slice(0, 10)}` : ''}
               </div>
             </div>

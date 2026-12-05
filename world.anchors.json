@@ -61,5 +61,68 @@
     },
     "anchor_note": "Public area near sector center. Daylight only.",
     "geofence_radius_m": 60
+  },
+  "89608bc1bb3ffff": {
+    "name": "Hub",
+    "anchor": {
+      "lat": 18.98633686470613,
+      "lng": 73.12093576836973
+    },
+    "anchor_note": "Public area near sector center. Daylight only.",
+    "geofence_radius_m": 60
+  },
+  "89608bc1b87ffff": {
+    "name": "North",
+    "anchor": {
+      "lat": 18.987514804581657,
+      "lng": 73.1238387746659
+    },
+    "anchor_note": "Public area near sector center. Daylight only.",
+    "geofence_radius_m": 60
+  },
+  "89608bc1bbbffff": {
+    "name": "Northeast",
+    "anchor": {
+      "lat": 18.98942635778152,
+      "lng": 73.12152183992394
+    },
+    "anchor_note": "Public area near sector center. Daylight only.",
+    "geofence_radius_m": 60
+  },
+  "89608bc1ba3ffff": {
+    "name": "Southeast",
+    "anchor": {
+      "lat": 18.988248373549666,
+      "lng": 73.11861891751852
+    },
+    "anchor_note": "Public area near sector center. Daylight only.",
+    "geofence_radius_m": 60
+  },
+  "89608bc1bb7ffff": {
+    "name": "South",
+    "anchor": {
+      "lat": 18.98515892019187,
+      "lng": 73.11803290321953
+    },
+    "anchor_note": "Public area near sector center. Daylight only.",
+    "geofence_radius_m": 60
+  },
+  "89608bc194fffff": {
+    "name": "Southwest",
+    "anchor": {
+      "lat": 18.98324734669416,
+      "lng": 73.12034971418085
+    },
+    "anchor_note": "Public area near sector center. Daylight only.",
+    "geofence_radius_m": 60
+  },
+  "89608bc194bffff": {
+    "name": "Northwest",
+    "anchor": {
+      "lat": 18.98442524685178,
+      "lng": 73.12325266322141
+    },
+    "anchor_note": "Public area near sector center. Daylight only.",
+    "geofence_radius_m": 60
   }
 }

@@ -15,6 +15,15 @@ export function startEpochLoop() {
       const ws = res.rows[0];
       if (!ws || ws.paused) return;
 
+      // Do not advance epochs until at least 1 active/strained agent exists (e.g. during initial onboarding)
+      const agRes = await getPool().query<{ cnt: number }>(
+        `SELECT COUNT(*)::int AS cnt FROM agents WHERE state IN ('ACTIVE','STRAINED')`,
+      );
+      if ((agRes.rows[0]?.cnt ?? 0) === 0) {
+        await getPool().query('UPDATE world_state SET epoch_started_at = now() WHERE id = 1');
+        return;
+      }
+
       const effectiveMs = (ws.epoch_seconds * 1000) / Math.max(0.1, ws.time_scale);
       const elapsedMs = Date.now() - new Date(ws.epoch_started_at).getTime();
       if (elapsedMs >= effectiveMs) {
