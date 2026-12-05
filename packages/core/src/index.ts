@@ -6,3 +6,5 @@ export * from './services/hedera.js';
 export * from './services/events.js';
 export * from './services/ledger.js';
 export * from './services/outbox.js';
+export * from './services/x402.js';
+export * from './services/ens.js';
