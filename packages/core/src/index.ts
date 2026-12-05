@@ -15,3 +15,4 @@ export * from './services/intel.js';
 export * from './services/market.js';
 export * from './services/missions.js';
 export * from './services/policy.js';
+export { seedWorld } from './scripts/seed-world.js';
