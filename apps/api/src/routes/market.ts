@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { Router } from 'express';
 import { paymentMiddleware } from '@x402/express';
 import {
@@ -86,6 +87,33 @@ function extractListingId(ctx: any): string {
   return match?.[1] ?? '';
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function resolveBuyerAgentId(headerId: string, externalLabel: string): Promise<string> {
+  const pool = getPool();
+  if (UUID_RE.test(headerId)) {
+    const exists = await pool.query<{ id: string }>('SELECT id FROM agents WHERE id = $1', [headerId]);
+    if (exists.rows[0]) return exists.rows[0].id;
+  }
+
+  const rawName = (externalLabel || headerId || 'external-x402').trim().slice(0, 48);
+  const slug = crypto.createHash('sha256').update(rawName).digest('hex').slice(0, 10);
+  const label = `ext-${slug}`;
+  const ensName = rawName.includes('.') ? rawName : `${label}.external`;
+
+  const existing = await pool.query<{ id: string }>('SELECT id FROM agents WHERE label = $1', [label]);
+  if (existing.rows[0]) return existing.rows[0].id;
+
+  const ins = await pool.query<{ id: string }>(
+    `INSERT INTO agents (owner_player_id, label, ens_name, archetype, state, creation_step, strategy, tick_interval_s, is_scripted, avatar_seed)
+     VALUES (NULL, $1, $2, 'EXTERNAL', 'ACTIVE', 'ready', '{}'::jsonb, 3600, true, 1)
+     ON CONFLICT (label) DO UPDATE SET ens_name = EXCLUDED.ens_name
+     RETURNING id`,
+    [label, ensName],
+  );
+  return ins.rows[0].id;
+}
+
 export function buildX402IntelRouter() {
   const router = Router();
   const { resourceServer } = createX402Server();
@@ -122,11 +150,9 @@ export function buildX402IntelRouter() {
 
   router.post('/api/x402/intel/:listingId/buy', async (req, res) => {
     try {
-      const buyerAgentId = String(req.headers['x-outpost-agent'] ?? '');
-      if (!buyerAgentId) {
-        res.status(403).json({ error: { code: 'FORBIDDEN', message: 'X-Outpost-Agent header required' } });
-        return;
-      }
+      const headerId = String(req.headers['x-outpost-agent'] ?? '');
+      const externalLabel = String(req.headers['x-external-agent'] ?? '');
+      const buyerAgentId = await resolveBuyerAgentId(headerId, externalLabel);
       const quote = await getListingQuote(req.params.listingId);
       if (!quote) {
         res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Listing not found' } });
@@ -137,7 +163,7 @@ export function buildX402IntelRouter() {
         buyerAgentId,
         paidTinybars: quote.effectivePrice,
         hederaTxId: null,
-        x402Settlement: null,
+        x402Settlement: externalLabel ? { externalAgent: externalLabel } : null,
       });
       res.json(result);
     } catch (err) {
