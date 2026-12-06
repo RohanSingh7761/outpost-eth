@@ -77,6 +77,15 @@ marketRouter.get('/listings/:id', async (req, res) => {
   });
 });
 
+function extractListingId(ctx: any): string {
+  const req = ctx?.adapter?.req;
+  const fromParam = req?.params?.listingId;
+  if (fromParam) return String(fromParam);
+  const reqPath = String(ctx?.adapter?.getPath?.() ?? req?.originalUrl ?? req?.url ?? '');
+  const match = reqPath.match(/\/intel\/([^/]+)\/buy/i);
+  return match?.[1] ?? '';
+}
+
 export function buildX402IntelRouter() {
   const router = Router();
   const { resourceServer } = createX402Server();
@@ -90,13 +99,13 @@ export function buildX402IntelRouter() {
               scheme: 'exact',
               network: 'hedera:testnet',
               payTo: async (ctx) => {
-                const listingId = String((ctx.adapter as any).req?.params?.listingId ?? '');
+                const listingId = extractListingId(ctx);
                 const q = await getListingQuote(listingId);
                 if (!q) throw new Error('Listing not found');
                 return q.seller_hedera_id;
               },
               price: async (ctx) => {
-                const listingId = String((ctx.adapter as any).req?.params?.listingId ?? '');
+                const listingId = extractListingId(ctx);
                 const q = await getListingQuote(listingId);
                 if (!q) throw new Error('Listing not found');
                 return { amount: q.effectivePrice.toString(), asset: '0.0.0' };

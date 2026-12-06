@@ -223,7 +223,7 @@ export const CourierRegisterBodySchema = z.object({
 export const MissionPingBodySchema = z.object({
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
-  accuracy_m: z.number().positive(),
+  accuracy_m: z.number().min(0),
   ts: z.string().datetime(),
 });
 

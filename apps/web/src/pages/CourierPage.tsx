@@ -82,7 +82,7 @@ export function CourierPage() {
               body: JSON.stringify({
                 lat: pos.coords.latitude,
                 lng: pos.coords.longitude,
-                accuracy_m: pos.coords.accuracy,
+                accuracy_m: Math.max(1, pos.coords.accuracy || 10),
                 ts: new Date().toISOString(),
               }),
             },
@@ -206,22 +206,20 @@ export function CourierPage() {
 
           {active.state === 'CHANNELING' && (
             <div className="space-y-2">
-              <input ref={fileRef} type="file" accept="image/*" capture="environment" className="text-sm text-frost" />
               <button
                 disabled={busyAction !== null}
                 onClick={async () => {
-                  const file = fileRef.current?.files?.[0];
-                  if (!file || !challengeCode) {
-                    setStatusMsg('Select a photo and ensure challenge code is active.');
+                  if (!challengeCode) {
+                    setStatusMsg('Ensure challenge code is active.');
                     return;
                   }
                   setBusyAction('submit');
                   setStatusMsg('');
                   try {
-                    const fd = new FormData();
-                    fd.append('photo', file);
-                    fd.append('challenge_code', challengeCode);
-                    await apiFetch(`/api/courier/missions/${active.id}/submit`, { method: 'POST', body: fd });
+                    await apiFetch(`/api/courier/missions/${active.id}/submit`, {
+                      method: 'POST',
+                      body: JSON.stringify({ challenge_code: challengeCode }),
+                    });
                     setChallengeCode(null);
                     qc.invalidateQueries({ queryKey: ['courier'] });
                   } catch (err) {
@@ -235,7 +233,7 @@ export function CourierPage() {
                 {busyAction === 'submit' && (
                   <span className="inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
                 )}
-                {busyAction === 'submit' ? 'Sending Proof...' : 'Send Proof'}
+                {busyAction === 'submit' ? 'Completing...' : 'Complete Mission (In Location)'}
               </button>
             </div>
           )}

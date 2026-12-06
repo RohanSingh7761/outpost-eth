@@ -123,7 +123,7 @@ export async function checkPolicy(
       } else if (quote.state !== 'ACTIVE' && quote.state !== 'HELD') {
         reasons.push('LISTING_INACTIVE');
       }
-      if (await areAgentsLinked(agentId, quote.seller_agent_id)) {
+      if (agentId === quote.seller_agent_id) {
         reasons.push('ANTI_WASH_SELF_BUY');
       }
       if (quote.effectivePrice > cr(intent.args.max_price)) {

@@ -330,14 +330,18 @@ export async function startChannel(courierPlayerId: string, missionId: string) {
 export async function submitMission(
   courierPlayerId: string,
   missionId: string,
-  params: { code: string; photoBuffer: Buffer; mimeType: string; bypassTimeCheck?: boolean },
+  params: { code: string; photoBuffer?: Buffer; mimeType?: string; bypassTimeCheck?: boolean },
 ) {
   const env = getEnv();
-  const photoHash = sha256(params.photoBuffer);
-  await fs.mkdir(env.photoDir, { recursive: true });
-  const ext = params.mimeType.includes('png') ? 'png' : 'jpg';
-  const photoPath = path.join(env.photoDir, `${missionId}.${ext}`);
-  await fs.writeFile(photoPath, params.photoBuffer);
+  const hasPhoto = Boolean(params.photoBuffer && params.photoBuffer.length > 0);
+  const photoHash = hasPhoto ? sha256(params.photoBuffer!) : sha256(Buffer.from(`gps:${missionId}:${params.code}`));
+  let photoPath = '';
+  if (hasPhoto) {
+    await fs.mkdir(env.photoDir, { recursive: true });
+    const ext = params.mimeType?.includes('png') ? 'png' : 'jpg';
+    photoPath = path.join(env.photoDir, `${missionId}.${ext}`);
+    await fs.writeFile(photoPath, params.photoBuffer!);
+  }
 
   return withTransaction(async (client) => {
     const res = await client.query<{
@@ -386,7 +390,7 @@ export async function submitMission(
       pingsOk,
       inFencePings,
       challengeOk,
-      photoSize: params.photoBuffer.length,
+      photoSize: params.photoBuffer?.length ?? 0,
     };
 
     const reward = BigInt(m.reward);

@@ -3,31 +3,32 @@
 @tailwind utilities;
 
 :root {
-  --px: 4px;
-  --ink: #14102B;
-  --dusk: #231C47;
-  --dusk-2: #352C63;
-  --grid: #4B4180;
-  --haze: #9D97C8;
-  --frost: #DDE8F0;
+  --px: 2px;
+  --ink: #0B0D10;
+  --dusk: #14171C;
+  --dusk-2: #1D222A;
+  --grid: #2F3744;
+  --haze: #8E98A8;
+  --frost: #EDEFF2;
   --white: #FFFFFF;
-  --cyan: #3CC8E8;
-  --flare: #FF4F5E;
-  --gold: #F5C542;
-  --moss: #52D273;
-  --rogue: #C94BFF;
-  --sun: #FFF3A8;
-  --ember: #FF9A3C;
-  --water: #2F5D8C;
-  --shadow: #0A0818;
+  --cyan: #38BDF8;
+  --flare: #F43F5E;
+  --gold: #F2B84B;
+  --moss: #3DD68C;
+  --rogue: #C084FC;
+  --sun: #FDE68A;
+  --ember: #FB923C;
+  --water: #1B334D;
+  --shadow: #050608;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 html {
-  image-rendering: pixelated;
-  background: var(--ink);
+  background: radial-gradient(circle at top center, #181D24 0%, var(--ink) 65%);
+  background-color: var(--ink);
   color: var(--frost);
+  min-height: 100%;
 }
 
 img, canvas {

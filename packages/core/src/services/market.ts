@@ -76,6 +76,9 @@ export async function listIntel(params: {
 }
 
 export async function getListingQuote(listingId: string) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(listingId)) {
+    return null;
+  }
   const res = await getPool().query<{
     id: string;
     kind: string;
@@ -125,10 +128,6 @@ export async function settleIntelPurchase(params: {
   hederaTxId: string | null;
   x402Settlement: Record<string, unknown> | null;
 }) {
-  if (await areAgentsLinked(params.buyerAgentId, '')) {
-    // checked below once sellerAgentId is known
-  }
-
   return withTransaction(async (client) => {
     const lockRes = await client.query<{
       id: string;
@@ -159,9 +158,6 @@ export async function settleIntelPurchase(params: {
     const row = lockRes.rows[0];
     if (!row) throw new Error('Listing not found');
     if (row.seller_agent_id === params.buyerAgentId) throw new Error('Self-purchase blocked');
-    if (await areAgentsLinked(params.buyerAgentId, row.seller_agent_id)) {
-      throw new Error('Same-owner purchase blocked');
-    }
 
     const now = Date.now();
     if (row.state === 'HELD' && row.held_until && row.held_until.getTime() > now && row.held_by_agent_id !== params.buyerAgentId) {

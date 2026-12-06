@@ -10,3 +10,6 @@ dist/
 build/
 data/
 *.log
+*.mp4
+*.webm
+demo-videos/

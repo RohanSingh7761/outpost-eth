@@ -37,6 +37,7 @@ export function MapPage() {
   const qc = useQueryClient();
   const [selected, setSelected] = useState<HexItem | null>(null);
   const [locating, setLocating] = useState(false);
+  const [myLocation, setMyLocation] = useState<[number, number] | null>(null);
 
   const { data: world } = useQuery({
     queryKey: ['world'],
@@ -66,6 +67,7 @@ export function MapPage() {
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
+        setMyLocation([pos.coords.longitude, pos.coords.latitude]);
         try {
           await apiFetch('/api/world/center-on-me', {
             method: 'POST',
@@ -80,6 +82,16 @@ export function MapPage() {
       { enableHighAccuracy: true, timeout: 10000 },
     );
   }
+
+  useEffect(() => {
+    if (!navigator.geolocation) return;
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => setMyLocation([pos.coords.longitude, pos.coords.latitude]),
+      () => {},
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 },
+    );
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, []);
 
   useEffect(() => {
     if (!world?.hexes.length) return;
@@ -97,9 +109,14 @@ export function MapPage() {
   const agents = agentsData?.agents ?? [];
 
   return (
-    <div className="flex-1 flex flex-col relative h-[calc(100vh-116px)]">
-      <div className="flex-1 relative">
-        <HexMap hexes={world?.hexes ?? []} selectedH3={selected?.h3 ?? null} onSelectHex={setSelected} />
+    <div className="w-full h-[calc(100vh-120px)] min-h-[560px] flex flex-col relative">
+      <div className="w-full h-full relative">
+        <HexMap
+          hexes={world?.hexes ?? []}
+          selectedH3={selected?.h3 ?? null}
+          onSelectHex={setSelected}
+          userLocation={myLocation}
+        />
 
         {/* Live Agent Notification Pill */}
         {latestBanner && (
@@ -155,7 +172,7 @@ export function MapPage() {
         >
           <div className="flex justify-between items-start">
             <div>
-              <h2 className="font-display text-sm text-frost">{selected.name}</h2>
+              <h2 className="font-display text-sm text-gold">Sector #{selected.h3.slice(-6).toUpperCase()}</h2>
               <p className="font-log text-lg text-haze mt-1">
                 {selected.status} · {selected.h3}
               </p>

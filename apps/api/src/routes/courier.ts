@@ -168,14 +168,10 @@ courierRouter.post('/missions/:id/submit', requireAuth, upload.single('photo'), 
   try {
     const code = String(req.body?.challenge_code ?? '');
     const file = req.file;
-    if (!file) {
-      res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Photo is required' } });
-      return;
-    }
     const out = await submitMission(req.player!.id, String(req.params.id), {
       code,
-      photoBuffer: file.buffer,
-      mimeType: file.mimetype,
+      photoBuffer: file?.buffer,
+      mimeType: file?.mimetype,
     });
     res.json(out);
   } catch (err) {

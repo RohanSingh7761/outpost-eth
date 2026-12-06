@@ -64,7 +64,7 @@ export function getEnv() {
     ensOwnerKey: process.env.ENS_OWNER_KEY ?? '',
     ensSubregistry: process.env.ENS_SUBREGISTRY ?? '',
 
-    llmProvider: (process.env.LLM_PROVIDER ?? 'gemini') as 'gemini' | 'openrouter',
+    llmProvider: (process.env.LLM_PROVIDER ?? 'gemini') as 'gemini' | 'openrouter' | 'demo',
     geminiApiKey: process.env.GEMINI_API_KEY || process.env.GEMINI_KEY || '',
     geminiModel: process.env.GEMINI_MODEL ?? 'gemini-2.5-flash',
     openrouterApiKey: process.env.OPENROUTER_API_KEY ?? '',
