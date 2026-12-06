@@ -41,10 +41,11 @@ authRouter.post('/verify', async (req, res) => {
     );
     const playerId = playerRes.rows[0].id;
     const token = signSessionToken(playerId);
+    const isProd = getEnv().nodeEnv === 'production';
     res.cookie('outpost_session', token, {
       httpOnly: true,
-      sameSite: 'lax',
-      secure: getEnv().nodeEnv === 'production',
+      sameSite: isProd ? 'none' : 'lax',
+      secure: isProd,
       maxAge: 7 * 24 * 3600 * 1000,
     });
     res.json({ ok: true, playerId, evmAddress });
@@ -62,17 +63,23 @@ authRouter.post('/guest', async (_req, res) => {
   );
   const playerId = playerRes.rows[0].id;
   const token = signSessionToken(playerId);
+  const isProd = getEnv().nodeEnv === 'production';
   res.cookie('outpost_session', token, {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: getEnv().nodeEnv === 'production',
+    sameSite: isProd ? 'none' : 'lax',
+    secure: isProd,
     maxAge: 7 * 24 * 3600 * 1000,
   });
   res.json({ ok: true, playerId, evmAddress: fakeAddr, guest: true });
 });
 
 authRouter.post('/logout', (_req, res) => {
-  res.clearCookie('outpost_session');
+  const isProd = getEnv().nodeEnv === 'production';
+  res.clearCookie('outpost_session', {
+    httpOnly: true,
+    sameSite: isProd ? 'none' : 'lax',
+    secure: isProd,
+  });
   res.json({ ok: true });
 });
 
